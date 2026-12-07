@@ -1,0 +1,4 @@
+foreign-arch runtime/compiler/mips_c\.vim Vim's error formats for the IRIX MIPS C compiler. A text file for the editor.
+foreign-arch runtime/syntax/ia64\.vim Vim's syntax highlighting for IA-64 assembly. A text file for the editor.
+foreign-arch usr/share/vim/vim91/compiler/mips_c\.vim The installed copy of the MIPS compiler file.
+foreign-arch usr/share/vim/vim91/syntax/ia64\.vim The installed copy of the IA-64 syntax file.

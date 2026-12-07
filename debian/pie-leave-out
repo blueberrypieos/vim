@@ -1,0 +1,3 @@
+src/auto/config.h
+src/auto/osdef.h
+src/auto/pathdef.c

@@ -1,0 +1,247 @@
+#!/usr/bin/make -f
+# SPDX-License-Identifier: BSD-2-Clause
+# Copyright (c) 2026 The Blueberry Pie OS Authors
+
+ifneq ($(shell pwd -P | LC_ALL=C awk '!/^[A-Za-z0-9\/._+~-]+$$/ { bad = 1 } END { print ((bad || NR != 1) ? "bad" : "ok") }'),ok)
+$(error debian/rules: the path of the tree may have only letters, digits and /._+~-: $(CURDIR))
+endif
+ifneq ($(CURDIR),$(shell pwd -P))
+$(error debian/rules: make does not see the path of the tree as the shell does)
+endif
+ifneq ($(shell test -L debian -o -L debian/build -o -L debian/files.new && echo link; \
+	test -d debian/build && find debian/build -mindepth 1 -maxdepth 1 -type l; \
+	test -d debian/build/pie && find debian/build/pie -mindepth 1 -type l \( -xtype d -o \
+		\( ! -path debian/build/pie/bin/install_name_tool ! -path debian/build/pie/bin/otool \) \)),)
+$(error debian/rules: debian, debian/build or something rules.mk writes in it is a symlink)
+endif
+
+include /usr/share/pietoolchain/rules.mk
+
+SRC := $(W)/src
+export PIE_REPRO_SOURCE := $(SRC)
+export PIE_REPRO_OBJROOT := $(OBJ)
+
+VIM_SRCS := \
+	src/vim9compile.c \
+	src/blob.c \
+	src/auto/pathdef.c \
+	src/vim9expr.c \
+	src/buffer.c \
+	src/charset.c \
+	src/diff.c \
+	src/digraph.c \
+	src/highlight.c \
+	src/vim9type.c \
+	src/testing.c \
+	src/edit.c \
+	src/autocmd.c \
+	src/eval.c \
+	src/ex_cmds.c \
+	src/ex_cmds2.c \
+	src/ex_docmd.c \
+	src/ex_eval.c \
+	src/ex_getln.c \
+	src/clipboard.c \
+	src/logfile.c \
+	src/textformat.c \
+	src/drawscreen.c \
+	src/vim9script.c \
+	src/fileio.c \
+	src/arabic.c \
+	src/fold.c \
+	src/evalvars.c \
+	src/spellsuggest.c \
+	src/getchar.c \
+	src/cmdexpand.c \
+	src/dict.c \
+	src/hardcopy.c \
+	src/textobject.c \
+	src/change.c \
+	src/hashtab.c \
+	src/float.c \
+	src/if_cscope.c \
+	src/help.c \
+	src/typval.c \
+	src/register.c \
+	src/crypt.c \
+	src/linematch.c \
+	src/vim9class.c \
+	src/cmdhist.c \
+	src/if_xcmdsrv.c \
+	src/main.c \
+	src/tabpanel.c \
+	src/mark.c \
+	src/mbyte.c \
+	src/optionstr.c \
+	src/popupmenu.c \
+	src/tuple.c \
+	src/json.c \
+	src/match.c \
+	src/userfunc.c \
+	src/memfile.c \
+	src/memline.c \
+	src/cindent.c \
+	src/findfile.c \
+	src/menu.c \
+	src/mouse.c \
+	src/message.c \
+	src/alloc.c \
+	src/misc1.c \
+	src/misc2.c \
+	src/move.c \
+	src/gui_xim.c \
+	src/netbeans.c \
+	src/insexpand.c \
+	src/popupwin.c \
+	src/normal.c \
+	src/usercmd.c \
+	src/vim9instr.c \
+	src/pty.c \
+	src/ops.c \
+	src/option.c \
+	src/quickfix.c \
+	src/map.c \
+	src/evalwindow.c \
+	src/locale.c \
+	src/regexp.c \
+	src/channel.c \
+	src/crypt_zip.c \
+	src/textprop.c \
+	src/screen.c \
+	src/spellfile.c \
+	src/session.c \
+	src/strings.c \
+	src/search.c \
+	src/sign.c \
+	src/spell.c \
+	src/bufwrite.c \
+	src/syntax.c \
+	src/job.c \
+	src/tag.c \
+	src/filepath.c \
+	src/indent.c \
+	src/list.c \
+	src/term.c \
+	src/drawline.c \
+	src/arglist.c \
+	src/debugger.c \
+	src/time.c \
+	src/evalfunc.c \
+	src/gc.c \
+	src/fuzzy.c \
+	src/clientserver.c \
+	src/evalbuffer.c \
+	src/profiler.c \
+	src/viminfo.c \
+	src/ui.c \
+	src/vim9cmds.c \
+	src/undo.c \
+	src/vim9generics.c \
+	src/version.c \
+	src/window.c \
+	src/terminal.c \
+	src/os_unix.c \
+	src/blowfish.c \
+	src/sha256.c \
+	src/scriptfile.c \
+	src/vim9execute.c
+
+VTERM_SRCS := \
+	src/libvterm/src/vterm.c \
+	src/libvterm/src/screen.c \
+	src/libvterm/src/encoding.c \
+	src/libvterm/src/unicode.c \
+	src/beval.c \
+	src/libvterm/src/mouse.c \
+	src/libvterm/src/pen.c \
+	src/libvterm/src/state.c \
+	src/libvterm/src/parser.c \
+	src/libvterm/src/keyboard.c
+
+FLAGS := $(BASE_CFLAGS) -D_FORTIFY_SOURCE=0 -DHAVE_CONFIG_H -I$(SRC)/src -I$(SRC)/src/proto
+VTERM_FLAGS := $(FLAGS) -DINLINE= -DSNPRINTF=vim_snprintf -DVSNPRINTF=vim_vsnprintf \
+	-DWCWIDTH_FUNCTION=utf_uint2cells -DIS_COMBINING_FUNCTION=utf_iscomposing_uint \
+	-I$(SRC)/src/libvterm/include
+
+VIM_OBJS := $(patsubst %.c,$(OBJ)/vim/%.o,$(VIM_SRCS))
+VTERM_OBJS := $(patsubst %.c,$(OBJ)/vterm/%.o,$(VTERM_SRCS))
+VIM_COMPILE = $(CC) $(FLAGS) -c
+VIM_LINK = $(CC) $(BASE_LDFLAGS)
+VIM_LIBS = $(OBJ)/liblibvterm.a -lncurses -liconv
+
+all: $(OBJ)/bin/vim $(OBJ)/bin/xxd
+
+$(OBJ)/.copied: debian/config.h debian/rules
+	rm -rf $(SRC) && mkdir -p $(SRC) $(OBJ)
+	cd $(SRCROOT) && find . \( -path ./debian -o -path ./.pc -o -path ./.git \
+		-o -path ./vim.xcodeproj -o -path ./local/vimrc \
+		-o -path ./src/auto/config.h -o -path ./src/auto/osdef.h \
+		-o -path ./src/auto/pathdef.c \) -prune -o \
+		! -type d -exec cp -a --parents -t $(SRC) -- {} +
+	cd $(SRC) && find . -type l -exec sh -c 's=$$(pwd -P); for l; do case "$$(realpath -m -- "$$l")" in "$$s"|"$$s"/*) ;; *) echo "debian/rules: $$l leads outside the copy" >&2; exit 1;; esac; done' sh {} +
+	mkdir -p $(SRC)/src/auto
+	cp $(SRCROOT)/debian/config.h $(SRC)/src/auto/config.h
+	touch $@
+
+$(SRC)/src/auto/osdef.h: $(OBJ)/.copied
+	cd $(SRC)/src && CC="$(CC) $(FLAGS)" srcdir=. sh ./osdef.sh
+
+$(SRC)/src/auto/pathdef.c: $(OBJ)/.copied debian/gen-pathdef.py
+	python3 $(SRCROOT)/debian/gen-pathdef.py $@ --tree $(SRCROOT) \
+		--source $(SRC) --objects $(OBJ) --sysroot $(SYSROOT) \
+		--cflags '$(VIM_COMPILE)' --lflags '$(VIM_LINK) -o vim $(VIM_LIBS)'
+
+$(OBJ)/vim/src/auto/pathdef.o: $(SRC)/src/auto/pathdef.c $(SRC)/src/auto/osdef.h
+	@mkdir -p $(dir $@)
+	$(VIM_COMPILE) $(SRC)/src/auto/pathdef.c -o $@
+
+$(OBJ)/vim/%.o: $(SRCROOT)/%.c $(SRC)/src/auto/osdef.h
+	@mkdir -p $(dir $@)
+	$(VIM_COMPILE) $(SRC)/$*.c -o $@
+$(OBJ)/vterm/%.o: $(SRCROOT)/%.c $(SRC)/src/auto/osdef.h
+	@mkdir -p $(dir $@)
+	$(CC) $(VTERM_FLAGS) -c $(SRC)/$*.c -o $@
+
+$(OBJ)/liblibvterm.a: $(VTERM_OBJS)
+	$(LIBTOOL) -static -o $@ $^
+
+$(OBJ)/bin/vim: $(VIM_OBJS) $(OBJ)/liblibvterm.a
+	@mkdir -p $(dir $@)
+	$(VIM_LINK) -o $@ $(VIM_OBJS) $(VIM_LIBS)
+
+$(OBJ)/xxd.o: $(SRCROOT)/src/xxd/xxd.c $(OBJ)/.copied
+	$(CC) $(FLAGS) -c $(SRC)/src/xxd/xxd.c -o $@
+$(OBJ)/bin/xxd: $(OBJ)/xxd.o
+	@mkdir -p $(dir $@)
+	$(CC) $(BASE_LDFLAGS) $< -o $@
+
+LINKS := ex rview rvim vi view vimdiff
+RUNTIME_EXTRA := spell/cleanadd.vim spell/he.vim spell/yi.vim \
+	macros/maze/Makefile macros/hanoi/click.me.info macros/hanoi/poster.info macros/hanoi.info \
+	macros/life/click.me.info macros/maze/maze_5.78.info macros/maze/poster.info \
+	macros/maze/README.txt.info macros/maze.info macros/README.txt.info \
+	macros/urm/README.txt.info macros/urm.info tools/mve.awk tools/ccfilter.1 tools/shtags.1
+install: all
+	install -d $(ROOT)/usr/bin $(ROOT)/usr/share/vim/vim91
+	install -m 755 $(OBJ)/bin/vim $(OBJ)/bin/xxd $(ROOT)/usr/bin/
+	install -m 755 $(SRC)/src/vimtutor $(ROOT)/usr/bin/
+	set -e; for l in $(LINKS); do ln -sf vim $(ROOT)/usr/bin/$$l; done
+	install -d $(ROOT)/usr/share/man/man1
+	set -e; for f in $(SRC)/runtime/doc/*.1; do \
+		case "$${f##*/}" in *-*.1|evim.1) continue;; esac; \
+		install -m 644 "$$f" $(ROOT)/usr/share/man/man1/; done
+	set -e; for l in ex vi view rvim rview; do \
+		ln -f $(ROOT)/usr/share/man/man1/vim.1 $(ROOT)/usr/share/man/man1/$$l.1; done
+
+	tar -cf - -C $(SRC)/runtime --exclude spell --exclude rgb.txt --exclude macmap.vim \
+		--exclude makemenu.vim --exclude '*.1' --exclude '*.man' --exclude Makefile \
+		--exclude '*.info' --exclude '*.png' --exclude icons --exclude '*.awk' \
+		--exclude termcap --exclude '*.gif' --exclude '*.xpm' --exclude 'doctags.*' \
+		--exclude 'vimlogo.*' --exclude syntax/testdir --exclude indent/testdir --exclude '*.mak' \
+		--exclude syntax/generator --exclude doc/test_urls.vim --exclude '*.desktop' \
+		. | tar -xof - -C $(ROOT)/usr/share/vim/vim91
+	set -e; for f in $(RUNTIME_EXTRA); do \
+		install -D -m 644 $(SRC)/runtime/$$f $(ROOT)/usr/share/vim/vim91/$$f; done
+	install -m 644 $(SRCROOT)/debian/vimrc $(ROOT)/usr/share/vim/vimrc
+
+.PHONY: all install

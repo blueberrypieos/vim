@@ -1,0 +1,12 @@
+" SPDX-License-Identifier: BSD-2-Clause
+" Copyright (c) 2026 The Blueberry Pie OS Authors
+
+let &compatible = v:false
+let &modelines = 0
+let &backspace = 'indent,eol,start'
+let g:skip_defaults_vim = v:true
+
+augroup pie_vipw
+  autocmd!
+  autocmd BufWritePre /private/etc/pw.* let &writebackup = v:false | let &backup = v:false
+augroup END

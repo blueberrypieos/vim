@@ -1,0 +1,19 @@
+Source: vim
+Section: editors
+Priority: optional
+Maintainer: Maxwell <maxwell@blueberrypieos.com>
+Build-Depends: pietoolchain-host (>= 0.3.0), pietoolchain-sdk (>= 0.3.1),
+ python3:native, ncurses-dev (>= 79+ds1-2), libiconv-dev (>= 115.120.2+ds2-2)
+Standards-Version: 4.7.4
+Homepage: https://www.vim.org/
+Vcs-Git: https://github.com/blueberrypieos/vim.git -b blueberry-pie-os/latest
+Vcs-Browser: https://github.com/blueberrypieos/vim
+Rules-Requires-Root: no
+
+Package: vim
+Architecture: darwin-arm64
+Priority: standard
+Depends: libiconv (>= 115.120.2+ds2-2), libsystem (>= 1356-3), ncurses (>= 79+ds1-2)
+Description: Vi IMproved
+ Vim is a programmable text editor with syntax highlighting, scripting,
+ a terminal emulator and an extensive runtime. Includes xxd and vimtutor.
